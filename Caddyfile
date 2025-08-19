@@ -1,0 +1,34 @@
+posthog.zsolution.vn {
+    encode gzip zstd
+
+    @static-assets path /static/* /_next/* /images/* /favicon.ico /manifest.json
+
+    @capture path /e* /i/v0/* /capture* /batch*
+    @replay path /s*
+    @livestream path /ingest* /livestream*
+    @flags path /decide* /feature_flag* /flags*
+
+    handle @static-assets {
+        reverse_proxy web:8000
+    }
+
+    handle @capture {
+        reverse_proxy capture:3000
+    }
+
+    handle @replay {
+        reverse_proxy replay-capture:3000
+    }
+
+    handle @livestream {
+        reverse_proxy livestream:8080
+    }
+
+    handle @flags {
+        reverse_proxy feature-flags:3001
+    }
+
+    handle {
+        reverse_proxy web:8000
+    }
+}

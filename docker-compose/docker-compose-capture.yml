@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  capture:
+    image: 1207200000/capture:RELEASE.2025-02-18T16-25-55Z
+    restart: on-failure
+    environment:
+      ADDRESS: 0.0.0.0:3000
+      KAFKA_TOPIC: events_plugin_ingestion
+      KAFKA_HOSTS: kafka:9092
+      REDIS_URL: redis://redis:6379/
+      CAPTURE_MODE: events
+      RUST_LOG: info,rdkafka=warn
+    networks:
+      - otel_network
+
+networks:
+  otel_network:
+    external: true

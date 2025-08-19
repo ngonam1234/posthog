@@ -1,0 +1,24 @@
+version: '3.8'
+
+services:
+  redis:
+    image: 1207200000/redis:6.2.7-alpine
+    restart: on-failure
+    command: redis-server --maxmemory-policy allkeys-lru --maxmemory 200mb
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 10s
+      retries: 10
+    volumes:
+      - redis-data:/data
+    networks:
+      - otel_network
+    ports:
+      - '6379:6379'
+volumes:
+  redis-data:
+
+networks:
+  otel_network:
+    external: true

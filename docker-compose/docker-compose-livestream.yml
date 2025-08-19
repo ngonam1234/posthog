@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  livestream:
+    image: 1207200000/livestream:RELEASE.2025-02-18T16-25-55Z
+    restart: on-failure
+    environment:
+      - LIVESTREAM_JWT_SECRET=2774cabb50e098aa605529e0927475d8e30e2c1523e2514ee964b895
+    ports:
+      - '8666:8080'
+    volumes:
+      - ./posthog/docker/livestream/configs-hobby.yml:/configs/configs.yml
+    networks:
+      - otel_network
+
+networks:
+  otel_network:
+    external: true

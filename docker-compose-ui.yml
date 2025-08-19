@@ -1,0 +1,17 @@
+services:
+  kafka_ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui
+    restart: on-failure
+    environment:
+        KAFKA_CLUSTERS_0_NAME: local
+        KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: 109.237.64.45:9092
+        DYNAMIC_CONFIG_ENABLED: 'true'
+    ports:
+      - '7979:8080'
+    networks:
+        - otel_network
+
+networks:
+  otel_network:
+    external: true

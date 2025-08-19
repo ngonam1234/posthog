@@ -1,0 +1,20 @@
+version: '3.8'
+
+services:
+  feature-flags:
+    image: 1207200000/feature-flags:RELEASE.2025-02-18T16-25-55Z
+    restart: on-failure
+    volumes:
+      - ./share:/share
+    environment:
+      WRITE_DATABASE_URL: postgres://posthog:posthog@db:5432/posthog
+      READ_DATABASE_URL: postgres://posthog:posthog@db:5432/posthog
+      MAXMIND_DB_PATH: /share/GeoLite2-City.mmdb
+      REDIS_URL: redis://redis:6379/
+      ADDRESS: 0.0.0.0:3001
+      RUST_LOG: info
+    networks:
+      - otel_network
+networks:
+  otel_network:
+    external: true

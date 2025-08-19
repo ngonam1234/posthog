@@ -1,0 +1,20 @@
+version: '3.8'
+
+services:
+  replay-capture:
+    image: 1207200000/capture:RELEASE.2025-02-18T16-25-55Z
+    restart: on-failure
+    environment:
+      ADDRESS: 0.0.0.0:3000
+      KAFKA_TOPIC: session_recording_snapshot_item_events
+      KAFKA_HOSTS: kafka:9092
+      REDIS_URL: redis://redis:6379/
+      CAPTURE_MODE: recordings
+      RUST_BACKTRACE: 1
+    networks:
+      - otel_network
+    ports:
+      - '13000:3000'
+networks:
+  otel_network:
+    external: true

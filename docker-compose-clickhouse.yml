@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  clickhouse:
+    image: 1207200000/clickhouse-server:RELEASE.2025-02-18T16-25-55Z
+    restart: on-failure
+    environment:
+      CLICKHOUSE_SKIP_USER_SETUP: 1
+    volumes:
+      - ./posthog/posthog/idl:/idl
+      - ./posthog/docker/clickhouse/docker-entrypoint-initdb.d:/docker-entrypoint-initdb.d
+      - ./posthog/docker/clickhouse/config.xml:/etc/clickhouse-server/config.xml
+      - ./posthog/docker/clickhouse/config.d/default.xml:/etc/clickhouse-server/config.d/default.xml
+      - ./posthog/docker/clickhouse/users.xml:/etc/clickhouse-server/users.xml
+      - ./posthog/docker/clickhouse/user_defined_function.xml:/etc/clickhouse-server/user_defined_function.xml
+      - ./posthog/posthog/user_scripts:/var/lib/clickhouse/user_scripts
+      - clickhouse-data:/var/lib/clickhouse
+    networks:
+      - otel_network
+    ports:
+      - '8123:8123'
+      - '9009:9009'
+      - '9000:9000'
+volumes:
+  clickhouse-data:
+
+networks:
+  otel_network:
+    external: true

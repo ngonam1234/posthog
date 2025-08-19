@@ -1,0 +1,215 @@
+services:
+
+    worker:
+        extends:
+            file: docker-compose.base.yml
+            service: worker
+        environment:
+            SITE_URL: https://posthog.zsolution.vn
+            SECRET_KEY: 2774cabb50e098aa605529e0927475d8e30e2c1523e2514ee964b895
+            OBJECT_STORAGE_ACCESS_KEY_ID: 'object_storage_root_user'
+            OBJECT_STORAGE_SECRET_ACCESS_KEY: 'object_storage_root_password'
+            OBJECT_STORAGE_ENDPOINT: http://objectstorage:19000
+            SESSION_RECORDING_V2_S3_ENDPOINT: http://objectstorage:19000
+            OBJECT_STORAGE_ENABLED: true
+            ENCRYPTION_SALT_KEYS: 7d626d63b53f6f947b6840aa308ebef4
+            SESSION_RECORDING_ENABLED: 'true'
+        image: posthog/posthog:latest
+        networks:
+            - otel_network
+    web:
+        extends:
+            file: docker-compose.base.yml
+            service: web
+        command: /compose/start
+        volumes:
+            - ./compose:/compose
+        image: posthog/posthog:latest
+        environment:
+            SITE_URL: https://posthog.zsolution.vn
+            LIVESTREAM_HOST: 'https://posthog.zsolution.vn'
+            SECRET_KEY: 2774cabb50e098aa605529e0927475d8e30e2c1523e2514ee964b895
+            OBJECT_STORAGE_ACCESS_KEY_ID: 'object_storage_root_user'
+            OBJECT_STORAGE_SECRET_ACCESS_KEY: 'object_storage_root_password'
+            OBJECT_STORAGE_ENDPOINT: http://objectstorage:19000
+            SESSION_RECORDING_V2_S3_ENDPOINT: http://objectstorage:19000
+            CORS_ALLOWED_ORIGINS: https://shop.ducnv25.id.vn
+            WEB_CORS_ALLOWED_ORIGIN: https://shop.ducnv25.id.vn
+            OBJECT_STORAGE_ENABLED: true
+            ENCRYPTION_SALT_KEYS: 7d626d63b53f6f947b6840aa308ebef4
+            OTEL_SERVICE_NAME: 'posthog'
+            OTEL_EXPORTER_OTLP_ENDPOINT: ''
+            OTEL_SDK_DISABLED: true
+            SESSION_RECORDING_ENABLED: true
+        networks:
+            - otel_network
+    plugins:
+        extends:
+            file: docker-compose.base.yml
+            service: plugins
+        image: posthog/posthog:latest
+        environment:
+            SITE_URL: https://posthog.zsolution.vn
+            SECRET_KEY: 2774cabb50e098aa605529e0927475d8e30e2c1523e2514ee964b895
+            OBJECT_STORAGE_ACCESS_KEY_ID: 'object_storage_root_user'
+            OBJECT_STORAGE_SECRET_ACCESS_KEY: 'object_storage_root_password'
+            OBJECT_STORAGE_ENDPOINT: http://objectstorage:19000
+            SESSION_RECORDING_V2_S3_ENDPOINT: http://objectstorage:19000
+            OBJECT_STORAGE_ENABLED: true
+            CDP_REDIS_HOST: redis7
+            CDP_REDIS_PORT: 6379
+            ENCRYPTION_SALT_KEYS: 7d626d63b53f6f947b6840aa308ebef4
+            CYCLOTRON_DATABASE_URL: 'postgres://posthog:posthog@db:5432/posthog'
+        networks:
+            - otel_network
+    caddy:
+        image: caddy:2.6.1
+        restart: unless-stopped
+        ports:
+            - '80:80'
+            - '443:443'
+        volumes:
+            - ./Caddyfile:/etc/caddy/Caddyfile
+            - caddy-data:/data
+            - caddy-config:/config
+        depends_on:
+            - web
+        networks:
+            - otel_network
+    asyncmigrationscheck:
+        extends:
+            file: docker-compose.base.yml
+            service: asyncmigrationscheck
+        image: posthog/posthog:latest
+        environment:
+            SITE_URL: https://posthog.zsolution.vn
+            SECRET_KEY: 2774cabb50e098aa605529e0927475d8e30e2c1523e2514ee964b895
+            SKIP_ASYNC_MIGRATIONS_SETUP: 0
+        networks:
+            - otel_network
+    # Temporal containers
+    temporal:
+        extends:
+            file: docker-compose.base.yml
+            service: temporal
+        environment:
+            - ENABLE_ES=false
+        ports:
+            - 7233:7233
+        volumes:
+            - ./posthog/docker/temporal/dynamicconfig:/etc/temporal/config/dynamicconfig
+        networks:
+            - otel_network
+    elasticsearch:
+        extends:
+            file: docker-compose.base.yml
+            service: elasticsearch
+        networks:
+            - otel_network
+    temporal-admin-tools:
+        extends:
+            file: docker-compose.base.yml
+            service: temporal-admin-tools
+        depends_on:
+            - temporal
+        networks:
+            - otel_network
+    temporal-ui:
+        extends:
+            file: docker-compose.base.yml
+            service: temporal-ui
+        ports:
+            - 8081:8080
+        networks:
+            - otel_network
+    temporal-django-worker:
+        command: /compose/temporal-django-worker
+        extends:
+            file: docker-compose.base.yml
+            service: temporal-django-worker
+        volumes:
+            - ./compose:/compose
+        image: posthog/posthog:latest
+        environment:
+            SITE_URL: https://posthog.zsolution.vn
+            SECRET_KEY: 2774cabb50e098aa605529e0927475d8e30e2c1523e2514ee964b895
+        networks:
+            - otel_network
+    cyclotron-janitor:
+        extends:
+            file: docker-compose.base.yml
+            service: cyclotron-janitor
+        build:
+            context: ./posthog/rust
+        environment:
+            DATABASE_URL: 'postgres://posthog:posthog@db:5432/posthog'
+            KAFKA_HOSTS: 'kafka:9092'
+        networks:
+            - otel_network
+    capture:
+        build:
+            context: ./posthog/rust
+        extends:
+            file: docker-compose.base.yml
+            service: capture
+        networks:
+            - otel_network
+
+    replay-capture:
+        build:
+            context: ./posthog/rust
+        extends:
+            file: docker-compose.base.yml
+            service: replay-capture
+        environment:
+            - RUST_BACKTRACE=1
+        networks:
+            - otel_network
+
+    property-defs-rs:
+        build:
+            context: ./posthog/rust
+        extends:
+            file: docker-compose.base.yml
+            service: property-defs-rs
+        networks:
+            - otel_network
+
+    livestream:
+        extends:
+            file: docker-compose.base.yml
+            service: livestream
+        environment:
+            - LIVESTREAM_JWT_SECRET=2774cabb50e098aa605529e0927475d8e30e2c1523e2514ee964b895
+        ports:
+            - '8666:8080'
+        volumes:
+            - ./posthog/docker/livestream/configs-hobby.yml:/configs/configs.yml
+        networks:
+            - otel_network
+    feature-flags:
+        build:
+            context: ./posthog/rust
+        extends:
+            file: docker-compose.base.yml
+            service: feature-flags
+        networks:
+            - otel_network
+    kafka_ui:
+        image: provectuslabs/kafka-ui:latest
+        restart: on-failure
+        environment:
+            KAFKA_CLUSTERS_0_NAME: local
+            KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+            DYNAMIC_CONFIG_ENABLED: 'true'
+        ports:
+          - '7979:8080'
+        networks:
+            - otel_network
+volumes:
+    caddy-data:
+    caddy-config:
+networks:
+  otel_network:
+    external: true
+    name: otel_network

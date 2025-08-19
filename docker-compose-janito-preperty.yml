@@ -1,0 +1,32 @@
+services:
+  cyclotron-janitor:
+    build:
+        context: ./posthog/rust
+        args:
+          BIN: cyclotron-janitor
+    container_name: cyclotron-janitor
+    image: ghcr.io/posthog/posthog/cyclotron-janitor:master
+    environment:
+        DATABASE_URL: 'postgres://posthog:posthog@db:5432/posthog'
+        KAFKA_HOSTS: 'kafka:9092'
+    networks:
+        - otel_network
+  property-defs-rs:
+    image: ghcr.io/posthog/posthog/property-defs-rs:master
+    build:
+      context: ./posthog/rust
+      args:
+        BIN: property-defs-rs
+    container_name: property-defs-rs
+    environment:
+      DATABASE_URL: postgres://posthog:posthog@db:5432/posthog
+      KAFKA_HOSTS: kafka:9092
+      SKIP_WRITES: 'false'
+      SKIP_READS: 'false'
+      FILTER_MODE: opt-out
+    networks:
+      - otel_network
+
+networks:
+  otel_network:
+    external: true

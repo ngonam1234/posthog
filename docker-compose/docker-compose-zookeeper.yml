@@ -1,0 +1,47 @@
+version: '3.8'
+services:
+  zookeeper:
+    image: 1207200000/zookeeper:RELEASE.2025-02-18T16-25-55Z
+    restart: on-failure
+    volumes:
+      - zookeeper-datalog:/datalog
+      - zookeeper-data:/data
+      - zookeeper-logs:/logs
+    ports:
+      - '2181:2181'
+    networks:
+      - otel_network
+  kafka:
+    image: 1207200000/kafka-container:RELEASE.2025-02-18T16-25-55Z
+    restart: on-failure
+    environment:
+      KAFKA_BROKER_ID: 1001
+      KAFKA_CFG_RESERVED_BROKER_MAX_ID: 1001
+      KAFKA_CFG_LISTENERS: PLAINTEXT://:9092
+      KAFKA_CFG_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CFG_ZOOKEEPER_CONNECT: zookeeper:2181
+      ALLOW_PLAINTEXT_LISTENER: 'true'
+      KAFKA_LOG_RETENTION_MS: 3600000
+      KAFKA_LOG_RETENTION_CHECK_INTERVAL_MS: 300000
+      KAFKA_LOG_RETENTION_HOURS: 1
+    healthcheck:
+      test: kafka-cluster.sh cluster-id --bootstrap-server localhost:9092 || exit 1
+      interval: 3s
+      timeout: 10s
+      retries: 10
+    depends_on:
+      - zookeeper
+    volumes:
+      - kafka-data:/bitnami/kafka
+    ports:
+      - '9092:9092'
+    networks:
+      - otel_network
+volumes:
+  zookeeper-data:
+  zookeeper-datalog:
+  zookeeper-logs:
+  kafka-data:
+networks:
+  otel_network:
+    external: true

@@ -1,0 +1,30 @@
+services:
+  plugins:
+    image: 1207200000/posthog:RELEASE.2025-02-18T16-25-55Z
+    environment:
+        SITE_URL: https://posthog.zsolution.vn
+        SECRET_KEY: 2774cabb50e098aa605529e0927475d8e30e2c1523e2514ee964b895
+        OBJECT_STORAGE_ACCESS_KEY_ID: 'object_storage_root_user'
+        OBJECT_STORAGE_SECRET_ACCESS_KEY: 'object_storage_root_password'
+        OBJECT_STORAGE_ENDPOINT: http://objectstorage:19000
+        SESSION_RECORDING_V2_S3_ENDPOINT: http://objectstorage:19000
+        OBJECT_STORAGE_ENABLED: true
+        CDP_REDIS_HOST: redis7
+        CDP_REDIS_PORT: 6379
+        ENCRYPTION_SALT_KEYS: 7d626d63b53f6f947b6840aa308ebef4
+        CYCLOTRON_DATABASE_URL: 'postgres://posthog:posthog@db:5432/posthog'
+        DATABASE_URL: postgres://posthog:posthog@db:5432/posthog
+        PERSONS_DATABASE_URL: postgres://posthog:posthog@db:5432/posthog
+        KAFKA_HOSTS: kafka:9092
+        REDIS_URL: redis://redis:6379/
+        CLICKHOUSE_HOST: clickhouse
+        CLICKHOUSE_DATABASE: posthog
+        CLICKHOUSE_SECURE: 'false'
+        CLICKHOUSE_VERIFY: 'false'
+    command: ./bin/plugin-server --no-restart-loop
+    networks:
+        - otel_network
+
+networks:
+  otel_network:
+    external: true
