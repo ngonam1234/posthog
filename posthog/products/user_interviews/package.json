@@ -1,0 +1,15 @@
+{
+    "name": "@posthog/products-user-interviews",
+    "dependencies": {
+        "posthog-js": "1.258.2"
+    },
+    "peerDependencies": {
+        "@posthog/icons": "*",
+        "@types/react": "*",
+        "clsx": "*",
+        "kea": "*",
+        "kea-loaders": "*",
+        "kea-router": "*",
+        "react": "*"
+    }
+}
